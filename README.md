@@ -22,3 +22,9 @@ cd vanilla  # or 'cd preact'
 npm install
 npm run dev
 ```
+
+## License
+
+Original material that Jiaze Xiao has the right to license is available under
+the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Third-party materials are
+not covered by this grant and remain subject to their own terms and rights.
