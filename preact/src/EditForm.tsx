@@ -1,138 +1,135 @@
-import { useState, useEffect } from "preact/hooks";
-import { oneSelect, edit, Align } from "./state";
+import { useEffect, useState } from "preact/hooks";
+import {
+  LOOK_OPTIONS,
+  SWATCH_BOUNDS,
+  type LookDirection,
+  type NumericSwatchField,
+} from "@shape-swatch/core";
+import { useBoard } from "./boardAdapter";
 
 export function EditForm() {
-  const [sp, setSp] = useState(oneSelect.value);
-  useEffect(() => setSp(oneSelect.value), [oneSelect.value]);
+  const board = useBoard();
+  const committed = board.selectedSwatch.value;
+  const [drafts, setDrafts] = useState<
+    Partial<Record<NumericSwatchField, string>>
+  >({});
 
-  const handleChange = () => setSp({ ...oneSelect.value });
-  const handleHue1 = (e: Event) => {
-    const el = e.target as HTMLInputElement;
-    if (el.value == "") return;
-    const hue = Number(el.value);
-    setSp({ ...sp, hue1: hue });
-    if (el.validity.valid && hue != oneSelect.value.hue1)
-      edit({ ...sp, hue1: hue });
+  useEffect(() => {
+    setDrafts({});
+  }, [committed]);
+
+  if (!committed) return null;
+
+  const valueOf = (field: NumericSwatchField): string =>
+    drafts[field] ?? String(committed[field]);
+
+  const handleNumberInput = (field: NumericSwatchField) => (e: Event) => {
+    const raw = (e.currentTarget as HTMLInputElement).value;
+    setDrafts((prev) => ({ ...prev, [field]: raw }));
+    if (raw.trim() === "") return;
+    board.editSelected({ [field]: Number(raw) });
   };
-  const handleHue2 = (e: Event) => {
-    const el = e.target as HTMLInputElement;
-    if (el.value == "") return;
-    const hue2 = Number(el.value);
-    setSp({ ...sp, hue2: hue2 });
-    if (el.validity.valid && hue2 != oneSelect.value.hue2)
-      edit({ ...sp, hue2: hue2 });
+
+  const resetFieldDraft = (field: NumericSwatchField) => () => {
+    setDrafts((prev) => {
+      if (!(field in prev)) return prev;
+      const { [field]: _, ...rest } = prev;
+      return rest;
+    });
   };
-  const handleRadius = (e: Event) => {
-    const el = e.target as HTMLInputElement;
-    if (el.value == "") return;
-    const radius = Number(el.value);
-    setSp({ ...sp, radius: radius });
-    if (el.validity.valid && radius != oneSelect.value.radius)
-      edit({ ...sp, radius: radius });
-  };
-  const handlePoints = (e: Event) => {
-    const el = e.target as HTMLInputElement;
-    if (el.value == "") return;
-    const points = Number(el.value);
-    setSp({ ...sp, points: points });
-    if (el.validity.valid && points != oneSelect.value.points)
-      edit({ ...sp, points: points });
-  };
-  const handleRings = (e: Event) => {
-    const el = e.target as HTMLInputElement;
-    if (el.value == "") return;
-    const rings = Number(el.value);
-    setSp({ ...sp, rings: rings });
-    if (el.validity.valid && rings != oneSelect.value.rings)
-      edit({ ...sp, rings: rings });
-  };
+
   const handleLook = (e: Event) => {
-    const el = e.target as HTMLInputElement;
-    const look = el.value as Align;
-    setSp({ ...sp, look: look });
-    if (el.validity.valid && look != oneSelect.value.look)
-      edit({ ...sp, look: look });
+    const el = e.currentTarget as HTMLSelectElement;
+    board.editSelected({ look: el.value as LookDirection });
   };
+
   const formFieldStyle =
     "flex justify-end content-center w-[140px] h-[25px] gap-2.5";
 
   return (
     <form class="flex-1 border border-gray-500 w-full flex gap-2.5 flex-col p-5">
       <div class={formFieldStyle}>
-        <label>{sp.type == "Bullseye" ? "Hue1" : "Hue"}</label>
+        <label>{committed.kind === "Bullseye" ? "Hue1" : "Hue"}</label>
         <input
           type="number"
-          min={0}
-          max={360}
-          value={sp.hue1}
-          onInput={handleHue1}
-          onChange={handleChange}
+          min={SWATCH_BOUNDS.hue1.min}
+          max={SWATCH_BOUNDS.hue1.max}
+          value={valueOf("hue1")}
+          onInput={handleNumberInput("hue1")}
+          onChange={resetFieldDraft("hue1")}
+          onBlur={resetFieldDraft("hue1")}
           required
         ></input>
       </div>
-      {sp.type == "Bullseye" && (
+      {committed.kind === "Bullseye" && (
         <div class={formFieldStyle}>
           <label>Hue2</label>
           <input
             type="number"
-            min={0}
-            max={360}
-            value={sp.hue2}
-            onInput={handleHue2}
-            onChange={handleChange}
+            min={SWATCH_BOUNDS.hue2.min}
+            max={SWATCH_BOUNDS.hue2.max}
+            value={valueOf("hue2")}
+            onInput={handleNumberInput("hue2")}
+            onChange={resetFieldDraft("hue2")}
+            onBlur={resetFieldDraft("hue2")}
             required
           ></input>
         </div>
       )}
-      {sp.type == "Star" && (
+      {committed.kind === "Star" && (
         <div class={formFieldStyle}>
           <label>Radius</label>
           <input
             type="number"
-            min={20}
-            max={45}
-            value={sp.radius}
-            onInput={handleRadius}
-            onChange={handleChange}
+            min={SWATCH_BOUNDS.radius.min}
+            max={SWATCH_BOUNDS.radius.max}
+            value={valueOf("radius")}
+            onInput={handleNumberInput("radius")}
+            onChange={resetFieldDraft("radius")}
+            onBlur={resetFieldDraft("radius")}
             required
           ></input>
         </div>
       )}
-      {sp.type == "Star" && (
+      {committed.kind === "Star" && (
         <div class={formFieldStyle}>
           <label>Points</label>
           <input
             type="number"
-            min={3}
-            max={10}
-            value={sp.points}
-            onInput={handlePoints}
-            onChange={handleChange}
+            min={SWATCH_BOUNDS.points.min}
+            max={SWATCH_BOUNDS.points.max}
+            value={valueOf("points")}
+            onInput={handleNumberInput("points")}
+            onChange={resetFieldDraft("points")}
+            onBlur={resetFieldDraft("points")}
             required
           ></input>
         </div>
       )}
-      {sp.type == "Bullseye" && (
+      {committed.kind === "Bullseye" && (
         <div class={formFieldStyle}>
           <label>Rings</label>
           <input
             type="number"
-            min={2}
-            max={5}
-            value={sp.rings}
-            onInput={handleRings}
-            onChange={handleChange}
+            min={SWATCH_BOUNDS.rings.min}
+            max={SWATCH_BOUNDS.rings.max}
+            value={valueOf("rings")}
+            onInput={handleNumberInput("rings")}
+            onChange={resetFieldDraft("rings")}
+            onBlur={resetFieldDraft("rings")}
             required
           ></input>
         </div>
       )}
-      {sp.type == "Cat" && (
+      {committed.kind === "Cat" && (
         <div class={formFieldStyle}>
           <label>Look</label>
-          <select value={sp.look} onChange={handleLook} required>
-            <option>left</option>
-            <option>center</option>
-            <option>right</option>
+          <select value={committed.look} onChange={handleLook} required>
+            {LOOK_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
           </select>
         </div>
       )}

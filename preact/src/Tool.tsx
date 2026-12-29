@@ -1,38 +1,36 @@
-import * as State from "./state";
+import { SHAPE_KINDS, type ShapeKind } from "@shape-swatch/core";
+import { useBoard } from "./boardAdapter";
 
 export default function Tool() {
-  const handleAdd = () => State.addShape();
+  const board = useBoard();
+  const handleAdd = () => board.add();
   const handleTypeChange = (e: Event) => {
     const select = e.currentTarget as HTMLSelectElement;
-    State.setType(select.value as State.Shape);
+    board.setNextKind(select.value as ShapeKind);
   };
-  const handleDelete = () => State.deleteSelected();
-  const handleClear = () => State.clearShapes();
+  const handleDelete = () => board.deleteSelected();
+  const handleClear = () => board.clear();
 
   return (
     <div class="h-[50px] bg-neutral-300 flex gap-2.5 p-2.5 items-center">
-      <button
-        onClick={handleAdd}
-        disabled={State.num.value == 25 ? true : false}
-      >
+      <button onClick={handleAdd} disabled={board.isFull.value}>
         Add
       </button>
-      <select class="w-[85px]" onChange={handleTypeChange} value={State.type}>
-        <option selected>Square</option>
-        <option>Star</option>
-        <option>Bullseye</option>
-        <option>Cat</option>
-      </select>
-      <button
-        onClick={handleDelete}
-        disabled={State.numSelected.value == 0 ? true : false}
+      <select
+        class="w-[85px]"
+        onChange={handleTypeChange}
+        value={board.nextKind.value}
       >
+        {SHAPE_KINDS.map((kind) => (
+          <option key={kind} value={kind}>
+            {kind}
+          </option>
+        ))}
+      </select>
+      <button onClick={handleDelete} disabled={board.selectedCount.value === 0}>
         Delete
       </button>
-      <button
-        onClick={handleClear}
-        disabled={State.num.value == 0 ? true : false}
-      >
+      <button onClick={handleClear} disabled={board.count.value === 0}>
         Clear
       </button>
     </div>

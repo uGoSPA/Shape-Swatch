@@ -1,0 +1,20 @@
+{
+  "name": "shape-swatch",
+  "private": true,
+  "license": "SEE LICENSE IN ./LICENSE",
+  "type": "module",
+  "workspaces": ["core", "vanilla", "preact"],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "npm run build -w vanilla && npm run build -w preact",
+    "typecheck": "npm run typecheck -w core && npm run build -w vanilla && npm run build -w preact",
+    "dev:vanilla": "npm run dev -w vanilla",
+    "dev:preact": "npm run dev -w preact"
+  },
+  "devDependencies": {
+    "happy-dom": "^17.6.3",
+    "typescript": "^5.2.2",
+    "vitest": "^4.1.0"
+  }
+}

@@ -9,4 +9,13 @@ div#status {
   label#num {
     flex: 1;
   }
+
+  button {
+    width: 80px;
+  }
+
+  label#numSelected {
+    flex: 1;
+    text-align: right;
+  }
 }

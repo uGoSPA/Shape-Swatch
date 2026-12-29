@@ -1,16 +1,18 @@
 import { useRef, useLayoutEffect, useEffect, useState } from "preact/hooks";
-import { ShapeProps, select, oneSelect } from "./state";
+import type { Swatch } from "@shape-swatch/core";
+import { useBoard } from "./boardAdapter";
 
 type ListShapeProp = {
-  sp: ShapeProps;
+  swatch: Swatch;
   i: number;
   selected: boolean;
 };
 
-export function ListShape({ sp, i, selected }: ListShapeProp) {
+export function ListShape({ swatch, i, selected }: ListShapeProp) {
+  const board = useBoard();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const handleClick = (e: Event) => {
-    select(i);
+  const handleClick = (e: MouseEvent) => {
+    board.select(i, e.shiftKey || board.shift.value);
     e.stopPropagation();
   };
   useLayoutEffect(() => {
@@ -18,9 +20,9 @@ export function ListShape({ sp, i, selected }: ListShapeProp) {
     if (gc) {
       gc.canvas.width = 100;
       gc.canvas.height = 100;
-      draw(gc, sp);
+      draw(gc, swatch);
     }
-  }, [sp, i, selected]);
+  }, [swatch, i, selected]);
   return (
     <div>
       {!selected && (
@@ -44,19 +46,19 @@ export function ListShape({ sp, i, selected }: ListShapeProp) {
 }
 
 export function DisplayShape() {
+  const board = useBoard();
+  const swatch = board.selectedSwatch.value;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [len, setLen] = useState(100);
 
   useLayoutEffect(() => {
     const resizeObserver = new ResizeObserver((entries) => {
-      // this should never happen
       const parent = entries[0];
       if (!canvasRef.current) throw new Error("Canvas not found");
 
       const w = parent.contentRect.width;
       const h = parent.contentRect.height;
       const l = Math.min(w, h);
-      // console.log(`ResizeObserver: ${w}, ${h}`);
 
       if (l != len) setLen(l);
     });
@@ -67,64 +69,62 @@ export function DisplayShape() {
     return () => resizeObserver.disconnect();
   }, []);
 
-  // drawing
-  // (try useEffect and see difference)
   useEffect(() => {
     const gc = canvasRef.current?.getContext("2d");
-    if (gc) {
+    if (gc && swatch) {
       gc.canvas.width = len;
       gc.canvas.height = len;
-      draw(gc, oneSelect.value, true);
+      draw(gc, swatch, true);
     }
-  }, [len, oneSelect.value]);
+  }, [len, swatch]);
   return <canvas ref={canvasRef}></canvas>;
 }
 
-function draw(gc: CanvasRenderingContext2D, sp: ShapeProps, display = false) {
-  switch (sp.type) {
+function draw(gc: CanvasRenderingContext2D, swatch: Swatch, display = false) {
+  switch (swatch.kind) {
     case "Square":
-      drawSquare(gc, sp, display);
+      drawSquare(gc, swatch, display);
       break;
     case "Star":
-      drawStar(gc, sp);
+      drawStar(gc, swatch);
       break;
     case "Bullseye":
-      drawBullseye(gc, sp);
+      drawBullseye(gc, swatch);
       break;
     case "Cat":
-      drawCat(gc, sp);
+      drawCat(gc, swatch);
       break;
   }
 }
 
 function drawSquare(
   gc: CanvasRenderingContext2D,
-  sp: ShapeProps,
+  swatch: Swatch,
   display: boolean
 ) {
   gc.save();
-  gc.fillStyle = `hsl(${sp.hue1}, 100%, 50%)`;
+  gc.fillStyle = `hsl(${swatch.hue1}, 100%, 50%)`;
   gc.fillRect(0, 0, gc.canvas.width, gc.canvas.height);
   if (display) gc.lineWidth = 10;
   gc.strokeRect(0, 0, gc.canvas.width, gc.canvas.height);
   gc.restore();
 }
 
-function drawStar(gc: CanvasRenderingContext2D, sp: ShapeProps) {
+function drawStar(gc: CanvasRenderingContext2D, swatch: Swatch) {
   gc.save();
   gc.translate(gc.canvas.width / 2, gc.canvas.height / 2);
-  gc.fillStyle = `hsl(${sp.hue1}, 100%, 50%)`;
-  let scale = gc.canvas.width / 100;
+  gc.fillStyle = `hsl(${swatch.hue1}, 100%, 50%)`;
+  const scale = gc.canvas.width / 100;
   gc.scale(scale, scale);
 
   gc.strokeStyle = "black";
   gc.lineWidth = 2;
 
   gc.beginPath();
-  const startAngle: number = -Math.PI / 2;
-  for (let i = 0; i < sp.points * 2; i++) {
-    const angle: number = startAngle + (Math.PI / sp.points) * i;
-    const radius: number = i % 2 === 0 ? sp.radius : 15;
+  const startAngle = -Math.PI / 2;
+  for (let i = 0; i < swatch.points * 2; i++) {
+    const angle = startAngle + (Math.PI / swatch.points) * i;
+    const radius = i % 2 === 0 ? swatch.radius : 15;
     gc.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
   }
   gc.closePath();
@@ -134,13 +134,13 @@ function drawStar(gc: CanvasRenderingContext2D, sp: ShapeProps) {
   gc.restore();
 }
 
-function drawCat(gc: CanvasRenderingContext2D, sp: ShapeProps) {
+function drawCat(gc: CanvasRenderingContext2D, swatch: Swatch) {
   gc.save();
   gc.translate(gc.canvas.width / 2, gc.canvas.height / 2);
-  let scale = gc.canvas.width / 100;
+  const scale = gc.canvas.width / 100;
   gc.scale(scale, scale);
 
-  gc.fillStyle = `hsl(${sp.hue1}, 100%, 50%)`;
+  gc.fillStyle = `hsl(${swatch.hue1}, 100%, 50%)`;
   gc.strokeStyle = "white";
   gc.lineWidth = 8;
 
@@ -189,11 +189,11 @@ function drawCat(gc: CanvasRenderingContext2D, sp: ShapeProps) {
   gc.beginPath();
   let leye = -16;
   let reye = 16;
-  if (sp.look === "left") {
+  if (swatch.look === "left") {
     leye -= 3;
     reye -= 3;
   }
-  if (sp.look === "right") {
+  if (swatch.look === "right") {
     leye += 3;
     reye += 3;
   }
@@ -209,19 +209,19 @@ function drawCat(gc: CanvasRenderingContext2D, sp: ShapeProps) {
   gc.restore();
 }
 
-function drawBullseye(gc: CanvasRenderingContext2D, sp: ShapeProps) {
+function drawBullseye(gc: CanvasRenderingContext2D, swatch: Swatch) {
   gc.save();
   gc.translate(gc.canvas.width / 2, gc.canvas.height / 2);
-  let scale = gc.canvas.width / 100;
+  const scale = gc.canvas.width / 100;
   gc.scale(scale, scale);
 
   gc.strokeStyle = "black";
   gc.lineWidth = 2;
 
-  for (let i = 0; i < sp.rings; i++) {
-    let hue = i % 2 === 0 ? sp.hue1 : sp.hue2;
+  for (let i = 0; i < swatch.rings; i++) {
+    const hue = i % 2 === 0 ? swatch.hue1 : swatch.hue2;
     gc.fillStyle = `hsl(${hue}, 100%, 50%)`;
-    const radius: number = (45 * (sp.rings - i)) / sp.rings;
+    const radius = (45 * (swatch.rings - i)) / swatch.rings;
     gc.beginPath();
     gc.arc(0, 0, radius, 0, 2 * Math.PI);
     gc.fill();

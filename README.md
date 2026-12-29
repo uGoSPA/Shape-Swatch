@@ -17,10 +17,16 @@ Ensure you have [Node.js](https://nodejs.org/) installed on your system to manag
 
 ### Usage
 
-```
-cd vanilla  # or 'cd preact'
+```bash
 npm install
-npm run dev
+
+# Run either implementation
+npm run dev:vanilla  # or 'npm run dev:preact'
+
+# Run tests and typecheck/build
+npm test
+npm run typecheck
+npm run build
 ```
 
 ## License
